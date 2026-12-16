@@ -249,6 +249,34 @@ function Model.GogglesOff(set, before, live)
     return target
 end
 
+-- Words `/tuner goggles` takes as something to do, so no pair can be called them.
+local GOGGLES_WORDS = { off = true, save = true, delete = true }
+Model.OWN_GOGGLES_MOST = 6
+
+-- A pair of the player's own: `changes` (a Model.Diff since the last Keep) under a name.
+-- `builtin` are the pairs that come with the addon, whose names are taken. Returns the
+-- pair, or nil and why not.
+function Model.OwnGoggles(name, changes, builtin)
+    local label = Util.Trim((name or ""):gsub("|", "")):gsub("%s+", " ")
+    if label == "" then return nil, "the goggles need a name." end
+    if #label > 24 then return nil, "that name is too long: 24 letters at most." end
+    local key = label:lower():gsub(" ", "-")
+    if GOGGLES_WORDS[key] then return nil, string.format("%s is a command here, not a name.", label) end
+    for _, mode in ipairs(builtin) do
+        if mode.key == key or mode.label:lower() == label:lower() then
+            return nil, string.format("%s come with RenderTuner. Pick another name.", mode.label)
+        end
+    end
+    if #changes == 0 then return nil, "nothing differs from the kept set, so there is nothing to make goggles of." end
+    local set, names = {}, {}
+    for index, change in ipairs(changes) do
+        set[change.knob.cvar] = change.to
+        if index <= 4 then names[index] = change.knob.label end
+    end
+    if #changes > 4 then names[5] = string.format("%d more", #changes - 4) end
+    return { key = key, label = label, own = true, set = set, note = "your own: " .. table.concat(names, ", ") }
+end
+
 --------------------------------------------------------------------------------
 -- The ring of options around the icon on the screen
 --------------------------------------------------------------------------------

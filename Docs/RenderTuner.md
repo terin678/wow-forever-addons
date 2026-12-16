@@ -42,6 +42,10 @@ Keel is no longer inside RenderTuner's download: it is a project of its own that
 installs alongside. On Wago and GitHub the download still carries Keel. If the Keel that
 RenderTuner finds is older than it needs, it says so in red at login; update Keel.
 
+**New in 0.8.0:** **goggles of your own**. Change the settings, save the changes under a
+name, and the pair joins the snow goggles in the ring. See
+[Goggles of your own](#goggles-of-your-own).
+
 ## What the client can and cannot do
 
 The Forever client (1.60.1) has **no DLSS, DLAA, XeSS, or FSR 2 and later**. The client
@@ -264,6 +268,20 @@ Three ways to put a pair on or take it off:
 - **Right-click RenderTuner in the Addon Compartment**, under the upscaling presets.
 - **`/tuner goggles snow`**; the same again, or `/tuner goggles off`, takes them off.
 
+### Goggles of your own
+
+Change the settings until the picture is what you want for the occasion, then choose
+**More... > Save the changes as goggles...** in the panel and give them a name, or type
+`/tuner goggles save <name>`. Everything that differs from the kept set becomes the pair.
+Nothing on the screen changes: the pair is simply on, and taking it off returns those
+settings to the kept set. From then on it sits in the ring, in both menus and under
+`/tuner goggles <name>`, like the snow goggles.
+
+- A pair of your own sets each of its settings to the value it had when you made it.
+- Saving under a name you have used remakes that pair from the changes as they are now.
+- **More... > Delete ...** or `/tuner goggles delete <name>` removes one, taking it off first.
+- Up to six pairs, shared by all your characters.
+
 What each setting was is noted when the pair goes on, and that is what comes back, after a
 reload or a restart too. A setting you move yourself while the pair is on is yours: taking
 the pair off leaves it where you put it. While a pair is on the panel says so beside the upscaling line, and counts the pair's
@@ -325,6 +343,8 @@ many settings differ from the kept set.
 | `/tuner quality [name]` | Lists the overall quality presets, or uses one |
 | `/tuner goggles [name]` | Lists the goggles, or puts a pair on (or takes it off, if it is on) |
 | `/tuner goggles off` | Takes off whatever pair is on |
+| `/tuner goggles save <name>` | Makes goggles of your own from what differs from kept |
+| `/tuner goggles delete <name>` | Removes a pair of your own |
 | `/tuner hud` | Shows or hides the icon on the screen |
 | `/tuner list` | The groups, with how many settings each has and how many have changed |
 | `/tuner list <group>` | Every setting in a group with its value, and the kept value where it differs |

@@ -373,8 +373,39 @@ local function ClearSearch()
     if frame then frame.search:SetText("") end
 end
 
+-- Asks for a name, then makes goggles of everything that differs from the kept set.
+local function AskGogglesName()
+    if type(StaticPopupDialogs) ~= "table" or type(StaticPopup_Show) ~= "function" then return end
+    -- The box sits in the dialog, or in a frame inside it, by the client's version.
+    local function DialogOf(box)
+        local parent = box:GetParent()
+        return parent.which and parent or parent:GetParent()
+    end
+    StaticPopupDialogs.RENDERTUNER_GOGGLES = StaticPopupDialogs.RENDERTUNER_GOGGLES or {
+        text = "Everything changed since the last Keep becomes a pair of goggles of your own: "
+            .. "one click on the icon puts them on or takes them off.\n\nName them:",
+        button1 = SAVE,
+        button2 = CANCEL,
+        hasEditBox = 1,
+        maxLetters = 24,
+        OnAccept = function(dialog)
+            local box = dialog.GetEditBox and dialog:GetEditBox() or dialog.editBox or dialog.EditBox
+            ns.SaveGoggles(box and box:GetText() or "")
+        end,
+        EditBoxOnEnterPressed = function(box)
+            ns.SaveGoggles(box:GetText())
+            DialogOf(box):Hide()
+        end,
+        EditBoxOnEscapePressed = function(box) DialogOf(box):Hide() end,
+        timeout = 0,
+        whileDead = 1,
+        hideOnEscape = 1,
+    }
+    StaticPopup_Show("RENDERTUNER_GOGGLES")
+end
+
 local function MoreMenu(owner)
-    W.Menu(owner, {
+    local items = {
         { title = "RenderTuner" },
         { text = "Client defaults...", onClick = function()
             W.Confirm("Set every setting here to the client's defaults for this machine?\n\n"
@@ -385,9 +416,17 @@ local function MoreMenu(owner)
                 .. "Revert brings the kept set back.", ns.Restore)
         end },
         { divider = true },
+        { text = "Save the changes as goggles...", onClick = AskGogglesName },
+        { divider = true },
         { text = "Check my frame rate", onClick = function() ns.Check.Start(true) end },
         { text = "Restart the graphics engine", onClick = ns.Restart },
-    })
+    }
+    for _, mode in ipairs(ns.db.ownGoggles or {}) do
+        table.insert(items, #items - 2, { text = "Delete " .. mode.label .. "...", onClick = function()
+            W.Confirm("Delete " .. mode.label .. "?", function() ns.DeleteGoggles(mode) end)
+        end })
+    end
+    W.Menu(owner, items)
 end
 
 -- A row of buttons sharing the width after a label that says what they are presets of.
