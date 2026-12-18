@@ -31,12 +31,12 @@ local DEFAULT_X, DEFAULT_Y = 0.02, 0.45    -- fractions of the screen: the left 
 local frame
 local downX, downY
 -- t: how far open the ring is, 0 to 1. dir: 1 opening, -1 closing.
-local ring = { options = {}, t = 0, dir = -1, facing = 0 }
+local ring = { options = {}, made = {}, t = 0, dir = -1, facing = 0 }
 
 -- The goggles as menu rows; the Addon Compartment's menu shows the same ones.
 function Hud.GogglesItems()
     local items = { { title = "Goggles" } }
-    for _, mode in ipairs(ns.Catalog.GOGGLES) do
+    for _, mode in ipairs(ns.AllGoggles()) do
         items[#items + 1] = {
             text = mode.label,
             checked = function() return ns.Goggles() == mode end,
@@ -88,34 +88,43 @@ end
 
 local SetOpen
 
+local function NewOption()
+    local option = W.Panel(frame, { width = OPTION, height = OPTION })
+    option.icon = option:CreateTexture(nil, "ARTWORK")
+    option.icon:SetPoint("TOPLEFT", 2, -2)
+    option.icon:SetPoint("BOTTOMRIGHT", -2, 2)
+    option.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+    -- The glow an action button wears when it is checked: this pair is the one that is on.
+    option.mark = option:CreateTexture(nil, "OVERLAY")
+    option.mark:SetAllPoints()
+    option.mark:SetTexture("Interface\\Buttons\\CheckButtonHilight")
+    option.mark:SetBlendMode("ADD")
+    option:EnableMouse(true)
+    option:SetScript("OnMouseUp", function(self, button)
+        if button ~= "LeftButton" then return end
+        -- The ring stays open: pairs can be tried one after another, and the icon puts it away.
+        ns.SetGoggles(ns.Goggles() ~= self.mode and self.mode or nil)
+    end)
+    W.Tooltip(option, function(tip, self)
+        tip:AddLine(self.mode.label)
+        tip:AddLine(self.mode.note, 1, 1, 1, true)
+        tip:AddLine(ns.Goggles() == self.mode and "Click to take them off" or "Click to put them on", 0.7, 0.7, 0.7)
+    end, "ANCHOR_RIGHT")
+    option:Hide()
+    return option
+end
+
+-- One option per pair. A frame cannot be thrown away, so one made for a pair since
+-- deleted is kept hidden for the next.
 local function BuildRing()
-    for _, mode in ipairs(ns.Catalog.GOGGLES) do
-        local option = W.Panel(frame, { width = OPTION, height = OPTION })
+    ring.options = {}
+    for index, mode in ipairs(ns.AllGoggles()) do
+        local option = ring.made[index] or NewOption()
+        ring.made[index], ring.options[index] = option, option
         option.mode = mode
-        option.icon = option:CreateTexture(nil, "ARTWORK")
-        option.icon:SetPoint("TOPLEFT", 2, -2)
-        option.icon:SetPoint("BOTTOMRIGHT", -2, 2)
-        option.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
         option.icon:SetTexture(mode.icon)
-        -- The glow an action button wears when it is checked: this pair is the one that is on.
-        option.mark = option:CreateTexture(nil, "OVERLAY")
-        option.mark:SetAllPoints()
-        option.mark:SetTexture("Interface\\Buttons\\CheckButtonHilight")
-        option.mark:SetBlendMode("ADD")
-        option:EnableMouse(true)
-        option:SetScript("OnMouseUp", function(self, button)
-            if button ~= "LeftButton" then return end
-            -- The ring stays open: pairs can be tried one after another, and the icon puts it away.
-            ns.SetGoggles(ns.Goggles() ~= self.mode and self.mode or nil)
-        end)
-        W.Tooltip(option, function(tip, self)
-            tip:AddLine(self.mode.label)
-            tip:AddLine(self.mode.note, 1, 1, 1, true)
-            tip:AddLine(ns.Goggles() == self.mode and "Click to take them off" or "Click to put them on", 0.7, 0.7, 0.7)
-        end, "ANCHOR_RIGHT")
-        option:Hide()
-        ring.options[#ring.options + 1] = option
     end
+    for index = #ring.options + 1, #ring.made do ring.made[index]:Hide() end
 end
 
 function SetOpen(on)
@@ -177,6 +186,15 @@ function Hud.Refresh()
     frame.icon:SetTexture(mode and mode.icon or ns.Launcher.ICON)
     for _, option in ipairs(ring.options) do option.mark:SetShown(option.mode == mode) end
     frame:SetShown(ns.cdb.hud.shown)
+end
+
+-- The player made or deleted a pair of their own.
+function Hud.Rebuild()
+    if frame and #ring.made > 0 then
+        BuildRing()
+        PlaceRing()
+    end
+    Hud.Refresh()
 end
 
 function Hud.SetShown(on)

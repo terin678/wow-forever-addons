@@ -33,6 +33,10 @@ A few settings are marked **experimental** in the panel: dynamic render scale, H
 - **In the AddOns list** it sits under a Graphics heading.
 - **Some changes need a restart.** Multisampling and HDR need the graphics engine restarted, which RenderTuner offers to do. One of Extreme's settings needs the game restarted, and it says so.
 
+## New in 0.8.0
+
+- Goggles of your own. Change the settings until the picture suits the occasion, then choose More... > Save the changes as goggles... and name them. The pair joins the snow goggles in the ring around the icon: one click puts it on, one click takes it off. Up to six, shared by your characters.
+
 ## New in 0.7.1
 
 - A change in how RenderTuner is delivered, not in what it does. On CurseForge, Keel is no longer inside RenderTuner's download: it is a project of its own, and the app installs it alongside. On Wago and GitHub the download still carries Keel.

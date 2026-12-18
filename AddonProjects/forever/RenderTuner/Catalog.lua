@@ -186,6 +186,16 @@ Catalog.GOGGLES = {
       set = { bloomEnable = 0, ffxGlow = 0 } },
 }
 
+-- The icons a player's own pairs take, in the order the pairs are made.
+Catalog.OWN_GOGGLES_ICONS = {
+    "Interface\\Icons\\INV_Misc_Spyglass_03",
+    "Interface\\Icons\\INV_Misc_Spyglass_02",
+    "Interface\\Icons\\Ability_Hunter_EagleEye",
+    "Interface\\Icons\\INV_Misc_Eye_01",
+    "Interface\\Icons\\Spell_Nature_Sentinal",
+    "Interface\\Icons\\INV_Misc_Spyglass_01",
+}
+
 local OFF_LOW_MED_HIGH_ULTRA = { { 0, "Off" }, { 1, "Low" }, { 2, "Medium" }, { 3, "High" }, { 4, "Ultra" } }
 
 -- The block sizes the two shading-rate variables take, as the client spells them.

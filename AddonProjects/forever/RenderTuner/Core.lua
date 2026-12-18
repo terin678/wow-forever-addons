@@ -29,7 +29,7 @@ Nothing here runs while the game is idle: the addon acts on a command, a click o
 drag, and at login.
 ]]
 
-local VERSION = "0.7.1"
+local VERSION = "0.8.0"
 
 local Util = LibStub("LibKeelUtil-1.0")
 local Test = LibStub("LibKeelTest-1.0")
@@ -298,8 +298,16 @@ function ns.ApplyLevel(preset)
     ns.AskRestart()
 end
 
+-- Every pair on offer: the ones that come with the addon, then the player's own.
+function ns.AllGoggles()
+    local all = {}
+    for _, mode in ipairs(ns.Catalog.GOGGLES) do all[#all + 1] = mode end
+    for _, mode in ipairs(ns.db and ns.db.ownGoggles or {}) do all[#all + 1] = mode end
+    return all
+end
+
 local function GogglesByKey(key)
-    for _, mode in ipairs(ns.Catalog.GOGGLES) do
+    for _, mode in ipairs(ns.AllGoggles()) do
         if mode.key == key then return mode end
     end
 end
@@ -326,6 +334,47 @@ function ns.SetGoggles(mode, quiet)
     end
     if ns.Hud then ns.Hud.Refresh() end
     RefreshPanel()
+end
+
+-- Makes a pair of the player's own out of everything that differs from the kept set, or
+-- remakes the one of that name. Nothing on the screen changes: those changes are the pair
+-- now, already on, and taking it off returns to the kept set.
+function ns.SaveGoggles(name)
+    local pair, why = ns.Model.OwnGoggles(name, ns.Changes(), ns.Catalog.GOGGLES)
+    if not pair then
+        out.Print(why)
+        return
+    end
+    local own = ns.db.ownGoggles or {}
+    local at = #own + 1
+    for index, old in ipairs(own) do
+        if old.key == pair.key then at = index end
+    end
+    if at > ns.Model.OWN_GOGGLES_MOST then
+        out.Printf("%d pairs of your own is the most. /tuner goggles delete <name> makes room.", ns.Model.OWN_GOGGLES_MOST)
+        return
+    end
+    local icons = ns.Catalog.OWN_GOGGLES_ICONS
+    pair.icon = own[at] and own[at].icon or icons[(at - 1) % #icons + 1]
+    local remade = own[at] ~= nil
+    own[at] = pair
+    ns.db.ownGoggles = own
+    local before = {}
+    for cvar in pairs(pair.set) do before[cvar] = ns.db.saved[cvar] end
+    ns.db.settings.goggles = { key = pair.key, set = Util.DeepCopy(pair.set), before = before }
+    out.Printf("%s %s from %s, and are on. /tuner goggles %s takes them off and puts them on.",
+        pair.label, remade and "remade" or "made", pair.note:gsub("^your own: ", ""), pair.key)
+    if ns.Hud then ns.Hud.Rebuild() end
+    RefreshPanel()
+end
+
+function ns.DeleteGoggles(mode)
+    if ns.Goggles() == mode then ns.SetGoggles(nil) end
+    for index, own in ipairs(ns.db.ownGoggles or {}) do
+        if own == mode then table.remove(ns.db.ownGoggles, index) end
+    end
+    out.Printf("%s deleted.", mode.label)
+    if ns.Hud then ns.Hud.Rebuild() end
 end
 
 -- Puts a list of knobs back to their saved values: one group, or what a search found.
@@ -411,6 +460,8 @@ local HELP = {
     { "on | off", "upscale with the last preset used, or go back to native" },
     { "quality [name]", "list the overall quality presets, or use one" },
     { "goggles [name | off]", "list the goggles, put a pair on, or take it off" },
+    { "goggles save <name>", "make goggles of your own from what differs from the kept set" },
+    { "goggles delete <name>", "remove a pair of your own" },
     { "hud", "show or hide the icon on the screen" },
     { "list [group | changed]", "the groups, the settings in one, or the ones that differ from kept" },
     { "set <variable> <value>", "set one console variable from the catalogue" },
@@ -605,17 +656,28 @@ COMMANDS.goggles = function(rest)
     local word = Util.Trim(rest):lower()
     local worn = ns.Goggles()
     if word == "" then
-        for _, mode in ipairs(ns.Catalog.GOGGLES) do
+        for _, mode in ipairs(ns.AllGoggles()) do
             out.Printf("  %s%s: %s", mode.key, mode == worn and " |cff00ff00(on)|r" or "", mode.note)
         end
         out.Print("/tuner goggles <name> puts a pair on, or takes it off if it is on; /tuner goggles off takes off any.")
+        out.Print("/tuner goggles save <name> makes a pair of what differs from the kept set; /tuner goggles delete <name> removes one of yours.")
+        return
+    end
+    local verb, name = Util.Trim(rest):match("^(%S+)%s*(.*)$")
+    if verb:lower() == "save" then
+        ns.SaveGoggles(name)
+        return
+    end
+    if verb:lower() == "delete" then
+        local own = ns.Model.FindPreset(ns.db.ownGoggles or {}, name)
+        if own then ns.DeleteGoggles(own) else out.Printf("no goggles of yours called %s.", name) end
         return
     end
     if word == "off" then
         if worn then ns.SetGoggles(nil) else out.Print("no goggles are on.") end
         return
     end
-    local mode = ns.Model.FindPreset(ns.Catalog.GOGGLES, word)
+    local mode = ns.Model.FindPreset(ns.AllGoggles(), word)
     if not mode then
         out.Printf("no goggles called %s. /tuner goggles lists them.", word)
         return
